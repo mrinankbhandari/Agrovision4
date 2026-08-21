@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<title>AgriVision — Scan. Diagnose. Protect your yield.</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+<div class="scan-bg" aria-hidden="true"></div>
+
+<header class="topbar">
+    <div class="brand">
+        <span class="brand-mark">◎</span>
+        <span class="brand-name">AGRI<span>VISION</span></span>
+    </div>
+
+    <p class="brand-tag">
+        field scan &rarr; diagnosis &rarr; yield forecast
+    </p>
+</header>
+
+
+<main class="wrap">
+
+<!-- ===================== SCAN PANEL ===================== -->
+
+<section class="panel scan-panel" id="scanPanel">
+
+    <h1>Scan a leaf. Save the harvest.</h1>
+
+    <p class="lede">
+        Point your camera at a crop leaf, or upload a field photo.
+        AgriVision tells you what's wrong, how to fix it, and what
+        your yield looks like either way.
+    </p>
+
+
+    <!-- CAMERA VIEW -->
+
+    <div class="viewfinder" id="viewfinder">
+
+        <video
+            id="video"
+            autoplay
+            playsinline
+            muted>
+        </video>
+
+        <img
+            id="preview"
+            alt="Captured crop photo"
+            hidden
+        />
+
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+
+        <div
+            class="scanline"
+            id="scanline"
+            hidden>
+        </div>
+
+        <p
+            class="viewfinder-hint"
+            id="viewfinderHint">
+            Starting camera…
+        </p>
+
+    </div>
+
+
+    <!-- HIDDEN CANVAS USED TO TAKE PHOTO -->
+
+    <canvas
+        id="captureCanvas"
+        hidden>
+    </canvas>
+
+
+    <!-- FILE UPLOAD -->
+
+    <input
+        type="file"
+        id="fileInput"
+        accept="image/*"
+        capture="environment"
+        hidden
+    />
+
+
+    <!-- BUTTONS -->
+
+    <div class="controls">
+
+        <button
+            class="btn btn-primary"
+            id="captureBtn"
+            disabled>
+
+            <span class="btn-icon">◉</span>
+            Capture Photo
+
+        </button>
+
+
+        <button
+            class="btn btn-ghost"
+            id="uploadBtn">
+
+            Upload photo instead
+
+        </button>
+
+    </div>
+
+
+    <!-- RETAKE BUTTON -->
+
+    <div
+        class="controls"
+        id="retakeControls"
+        hidden>
+
+        <button
+            class="btn btn-primary"
+            id="analyzeBtn">
+
+            🔍 Analyze Photo
+
+        </button>
+
+        <button
+            class="btn btn-ghost"
+            id="retakeBtn">
+
+            ↻ Retake Photo
+
+        </button>
+
+    </div>
+
+
+    <p
+        class="error-msg"
+        id="errorMsg"
+        hidden>
+    </p>
+
+</section>
+
+
+<!-- ===================== LOADING ===================== -->
+
+<section
+    class="panel loading-panel"
+    id="loadingPanel"
+    hidden>
+
+    <div class="spinner"></div>
+
+    <p id="loadingText">
+        Preparing your photo…
+    </p>
+
+</section>
+
+
+<!-- ===================== RESULTS ===================== -->
+
+<section
+    class="panel results-panel"
+    id="resultsPanel"
+    hidden>
+
+    <button
+        class="btn btn-ghost back-btn"
+        id="scanAgainBtn">
+
+        &larr; Scan another
+
+    </button>
+
+
+    <div class="result-grid">
+
+
+        <!-- DIAGNOSIS -->
+
+        <div class="card diagnosis-card">
+
+            <img
+                id="scannedThumb"
+                class="scanned-thumb"
+                alt="Scanned crop"
+            />
+
+            <div class="diagnosis-body">
+
+                <span
+                    class="severity-badge"
+                    id="severityBadge">
+                    —
+                </span>
+
+                <h2 id="diseaseName">
+                    —
+                </h2>
+
+                <p class="crop-line">
+
+                    Crop identified:
+                    <strong id="cropName">—</strong>
+
+                    &nbsp;·&nbsp;
+
+                    Confidence:
+                    <strong id="confidence">—</strong>
+
+                </p>
+
+                <p
+                    class="summary"
+                    id="summaryText">
+                    —
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- SYMPTOMS -->
+
+        <div class="card">
+
+            <h3>Symptoms observed</h3>
+
+            <ul
+                class="tag-list"
+                id="symptomsList">
+            </ul>
+
+
+            <h3>Likely causes</h3>
+
+            <ul
+                class="tag-list causes"
+                id="causesList">
+            </ul>
+
+        </div>
+
+
+        <!-- YIELD -->
+
+        <div class="card chart-card">
+
+            <h3>
+                Projected yield: treated vs. untreated
+            </h3>
+
+            <p class="chart-sub">
+
+                AI-estimated trend, as a % of healthy maximum
+                yield — not a lab-verified forecast.
+
+            </p>
+
+            <canvas
+                id="yieldChart"
+                height="220">
+            </canvas>
+
+        </div>
+
+
+        <!-- ACTION PLAN -->
+
+        <div class="card prevention-card">
+
+            <h3>
+                Recommended action plan
+            </h3>
+
+            <ol
+                class="steps-list"
+                id="stepsList">
+            </ol>
+
+        </div>
+
+    </div>
+
+</section>
+
+</main>
+
+
+<footer class="footer">
+
+    Built with Gemini Vision · educational hackathon demo,
+    not agronomic certification
+
+</footer>
+
+
+<!-- CHART.JS -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+
+<!-- ===================== CAMERA SYSTEM ===================== -->
+
+<script>
+
+let cameraStream = null;
+let capturedImage = null;
+
+
+/* ================================
+   GET HTML ELEMENTS
+================================ */
+
+const video = document.getElementById("video");
+
+const preview = document.getElementById("preview");
+
+const canvas = document.getElementById("captureCanvas");
+
+const captureBtn = document.getElementById("captureBtn");
+
+const uploadBtn = document.getElementById("uploadBtn");
+
+const fileInput = document.getElementById("fileInput");
+
+const retakeBtn = document.getElementById("retakeBtn");
+
+const analyzeBtn = document.getElementById("analyzeBtn");
+
+const retakeControls = document.getElementById("retakeControls");
+
+const viewfinderHint =
+    document.getElementById("viewfinderHint");
+
+const scanline =
+    document.getElementById("scanline");
+
+const errorMsg =
+    document.getElementById("errorMsg");
+
+const scanPanel =
+    document.getElementById("scanPanel");
+
+const loadingPanel =
+    document.getElementById("loadingPanel");
+
+const resultsPanel =
+    document.getElementById("resultsPanel");
+
+const scannedThumb =
+    document.getElementById("scannedThumb");
+
+
+/* ================================
+   START CAMERA
+================================ */
+
+async function startCamera() {
+
+    try {
+
+        cameraStream =
+            await navigator.mediaDevices.getUserMedia({
+
+                video: {
+                    facingMode: {
+                        ideal: "environment"
+                    },
+
+                    width: {
+                        ideal: 1280
+                    },
+
+                    height: {
+                        ideal: 720
+                    }
+
+                },
+
+                audio: false
+
+            });
+
+
+        video.srcObject = cameraStream;
+
+        video.hidden = false;
+
+        preview.hidden = true;
+
+        captureBtn.disabled = false;
+
+        viewfinderHint.textContent =
+            "Point the camera at a crop leaf";
+
+        hideError();
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        viewfinderHint.textContent =
+            "Camera unavailable";
+
+        showError(
+            "Camera access was blocked or is unavailable. Please allow camera permission or upload a photo instead."
+        );
+
+    }
+
+}
+
+
+/* ================================
+   CAPTURE PHOTO
+================================ */
+
+function capturePhoto() {
+
+    if (!cameraStream) {
+
+        showError("Camera is not available.");
+
+        return;
+
+    }
+
+
+    const width = video.videoWidth;
+
+    const height = video.videoHeight;
+
+
+    if (!width || !height) {
+
+        showError(
+            "Camera is still starting. Please wait a moment."
+        );
+
+        return;
+
+    }
+
+
+    canvas.width = width;
+
+    canvas.height = height;
+
+
+    const context =
+        canvas.getContext("2d");
+
+
+    context.drawImage(
+        video,
+        0,
+        0,
+        width,
+        height
+    );
+
+
+    capturedImage =
+        canvas.toDataURL(
+            "image/jpeg",
+            0.9
+        );
+
+
+    preview.src = capturedImage;
+
+    preview.hidden = false;
+
+    video.hidden = true;
+
+    captureBtn.hidden = true;
+
+    uploadBtn.hidden = true;
+
+    retakeControls.hidden = false;
+
+    viewfinderHint.textContent =
+        "Photo captured successfully";
+
+
+    scanline.hidden = false;
+
+}
+
+
+/* ================================
+   OPEN FILE UPLOAD
+================================ */
+
+uploadBtn.addEventListener(
+    "click",
+    function () {
+
+        fileInput.click();
+
+    }
+);
+
+
+/* ================================
+   HANDLE UPLOADED PHOTO
+================================ */
+
+fileInput.addEventListener(
+    "change",
+    function (event) {
+
+        const file =
+            event.target.files[0];
+
+
+        if (!file) {
+
+            return;
+
+        }
+
+
+        if (!file.type.startsWith("image/")) {
+
+            showError(
+                "Please select an image file."
+            );
+
+            return;
+
+        }
+
+
+        const reader =
+            new FileReader();
+
+
+        reader.onload = function (e) {
+
+            capturedImage =
+                e.target.result;
+
+
+            preview.src =
+                capturedImage;
+
+
+            video.hidden = true;
+
+            preview.hidden = false;
+
+            captureBtn.hidden = true;
+
+            uploadBtn.hidden = true;
+
+            retakeControls.hidden = false;
+
+            viewfinderHint.textContent =
+                "Photo uploaded successfully";
+
+        };
+
+
+        reader.readAsDataURL(file);
+
+    }
+);
+
+
+/* ================================
+   RETAKE PHOTO
+================================ */
+
+retakeBtn.addEventListener(
+    "click",
+    function () {
+
+        capturedImage = null;
+
+        preview.hidden = true;
+
+        video.hidden = false;
+
+        captureBtn.hidden = false;
+
+        uploadBtn.hidden = false;
+
+        retakeControls.hidden = true;
+
+        scanline.hidden = true;
+
+        viewfinderHint.textContent =
+            "Point the camera at a crop leaf";
+
+        startCamera();
+
+    }
+);
+
+
+/* ================================
+   ANALYZE BUTTON
+================================ */
+
+analyzeBtn.addEventListener(
+    "click",
+    function () {
+
+        if (!capturedImage) {
+
+            showError(
+                "Please capture or upload a photo first."
+            );
+
+            return;
+
+        }
+
+
+        /*
+         * FOR NOW:
+         * This displays the captured photo
+         * on the results screen.
+         *
+         * Later we will replace this section
+         * with the Gemini API request.
+         */
+
+
+        stopCamera();
+
+
+        scanPanel.hidden = true;
+
+        loadingPanel.hidden = false;
+
+
+        setTimeout(
+            function () {
+
+                loadingPanel.hidden = true;
+
+                resultsPanel.hidden = false;
+
+                scannedThumb.src =
+                    capturedImage;
+
+
+                /*
+                 * Temporary demo data.
+                 *
+                 * Gemini will replace these values later.
+                 */
+
+                document.getElementById(
+                    "diseaseName"
+                ).textContent =
+                    "AI Analysis Pending";
+
+
+                document.getElementById(
+                    "cropName"
+                ).textContent =
+                    "Awaiting Gemini";
+
+
+                document.getElementById(
+                    "confidence"
+                ).textContent =
+                    "—";
+
+
+                document.getElementById(
+                    "severityBadge"
+                ).textContent =
+                    "SCAN COMPLETE";
+
+
+                document.getElementById(
+                    "summaryText"
+                ).textContent =
+                    "Your leaf photo has been captured successfully. Gemini AI will analyze the image once the API is connected.";
+
+
+            },
+            1200
+        );
+
+    }
+);
+
+
+/* ================================
+   SCAN AGAIN
+================================ */
+
+document.getElementById(
+    "scanAgainBtn"
+).addEventListener(
+    "click",
+    function () {
+
+        resultsPanel.hidden = true;
+
+        scanPanel.hidden = false;
+
+        loadingPanel.hidden = true;
+
+        capturedImage = null;
+
+        preview.hidden = true;
+
+        video.hidden = false;
+
+        captureBtn.hidden = false;
+
+        uploadBtn.hidden = false;
+
+        retakeControls.hidden = true;
+
+        scanline.hidden = true;
+
+        viewfinderHint.textContent =
+            "Starting camera…";
+
+        startCamera();
+
+    }
+);
+
+
+/* ================================
+   STOP CAMERA
+================================ */
+
+function stopCamera() {
+
+    if (cameraStream) {
+
+        cameraStream
+            .getTracks()
+            .forEach(
+                track => track.stop()
+            );
+
+        cameraStream = null;
+
+    }
+
+}
+
+
+/* ================================
+   ERROR MESSAGE
+================================ */
+
+function showError(message) {
+
+    errorMsg.textContent = message;
+
+    errorMsg.hidden = false;
+
+}
+
+
+function hideError() {
+
+    errorMsg.hidden = true;
+
+}
+
+
+/* ================================
+   START APP
+================================ */
+
+window.addEventListener(
+    "load",
+    function () {
+
+        if (
+            !navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia
+        ) {
+
+            showError(
+                "Your browser does not support camera access. Please use the Upload photo option."
+            );
+
+            viewfinderHint.textContent =
+                "Camera not supported";
+
+            return;
+
+        }
+
+
+        startCamera();
+
+    }
+);
+
+
+/* ================================
+   STOP CAMERA WHEN LEAVING PAGE
+================================ */
+
+window.addEventListener(
+    "beforeunload",
+    function () {
+
+        stopCamera();
+
+    }
+);
+
+</script>
+
+</body>
+</html>
